@@ -14,14 +14,13 @@
 
 ```json
 {
-  "code": 0,
-  "message": "success",
-  "data": { ... },
-  "traceId": "abc123..."
+  "code": "000000",
+  "message": "ok",
+  "data": { ... }
 }
 ```
 
-非 0 表示失败，详见 `error-codes.md`。
+`code` 为字符串类型，`"000000"` 表示成功，其他值表示失败，详见 `error-codes.md`。
 
 ### 通用分页请求字段
 
@@ -159,7 +158,7 @@ Controller: `PackageOpenController`
       "packageCode": "PKG_001",
       "packageName": "China 5GB 7 Days",
       "type": "COUNTRY",
-      "supportTopUp": 1,
+      "supportTopUp": true,
       "data": 5,
       "dataUnit": "GB",
       "duration": 7,
@@ -168,7 +167,23 @@ Controller: `PackageOpenController`
       "price": 9.990000,
       "retailPrice": 19.990000,
       "locations": [
-        { "locationCode": "CN", "locationName": "China" }
+        {
+          "iso2": "CN",
+          "name": "China",
+          "operators": [
+            { "code": "CMCC", "name": "China Mobile", "mcc": "460", "mnc": "00" }
+          ]
+        }
+      ],
+      "topUps": [
+        {
+          "packageCode": "PKG_TOPUP_1GB",
+          "topUpCode": "TOPUP_001",
+          "data": 1,
+          "dataUnit": "GB",
+          "currency": "USD",
+          "price": 2.990000
+        }
       ]
     }
   ]
@@ -179,15 +194,20 @@ Controller: `PackageOpenController`
 
 | 字段 | 类型 | 说明 |
 |------|------|------|
-| `supportTopUp` | int | 是否支持加油包：`1`=支持，`0`=不支持 |
+| `supportTopUp` | Boolean | 是否支持加油包：`true`/`false` |
 | `data` | long | 流量数值 |
 | `dataUnit` | string | 流量单位：`GB` / `MB` |
 | `duration` | int | 有效期数值 |
 | `durationUnit` | string | 有效期单位：`DAY` / `MONTH` |
 | `price` | BigDecimal | 销售价格 |
 | `retailPrice` | BigDecimal | 建议零售价 |
-| `locations[].locationCode` | string | 覆盖位置编码 |
-| `locations[].locationName` | string | 覆盖位置名称 |
+| `locations[].iso2` | string | 覆盖国家 ISO2 编码 |
+| `locations[].name` | string | 覆盖国家名称 |
+| `locations[].operators[].code` | string | 运营商编码 |
+| `locations[].operators[].name` | string | 运营商名称 |
+| `locations[].operators[].mcc` | string | MCC（移动国家代码） |
+| `locations[].operators[].mnc` | string | MNC（移动网络代码） |
+| `topUps[]` | array | 可用加油包列表（字段同 §2.2 OpenTopUpVO） |
 
 ---
 
@@ -339,6 +359,9 @@ Controller: `OrderOpenController`
               "iccid": "89012345678901234567",
               "quantity": 1,
               "unitPrice": 9.990000,
+              "totalData": 5.000000,
+              "totalUsedData": 0.000000,
+              "balanceData": 5.000000,
               "status": "SUCCESS"
             }
           ]
@@ -376,7 +399,8 @@ Controller: `OrderOpenController`
 
 ```json
 {
-  "code": 0,
+  "code": "000000",
+  "message": "ok",
   "data": {
     "orderCode": "ORD_001",
     "transactionId": "TXN_001",
@@ -391,6 +415,9 @@ Controller: `OrderOpenController`
             "iccid": "89012345678901234567",
             "quantity": 1,
             "unitPrice": 9.990000,
+            "totalData": 5.000000,
+            "totalUsedData": 0.000000,
+            "balanceData": 5.000000,
             "status": "SUCCESS"
           }
         ]
@@ -452,7 +479,8 @@ Controller: `PartnerOpenController`
 
 ```json
 {
-  "code": 0,
+  "code": "000000",
+  "message": "ok",
   "data": {
     "balance": 10000.000000
   }
