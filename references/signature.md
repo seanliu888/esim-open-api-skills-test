@@ -1,162 +1,130 @@
-# 签名算法详解
+# Open API 签名说明
 
-## 签名流程
+生成或排查 Open API 认证请求头时使用本文件。
 
+## 必需请求头
+
+| Header | 说明 |
+|---|---|
+| `X-Access-Key` | 合作伙伴 API Access Key。 |
+| `X-Timestamp` | Unix 秒级时间戳，必须大于 0；不要传毫秒。 |
+| `X-Nonce` | 随机字符串；每次请求都重新生成。 |
+| `X-Signature` | 小写 HMAC-SHA256 十六进制签名。 |
+
+## 签名算法
+
+构造签名原文：
+
+```text
+{timestamp}|{nonce}|{accessKey}
 ```
-原始请求信息 → 构造规范字符串 → HMAC-SHA256 签名 → 十六进制编码 → 放入 X-Signature 请求头
+
+然后计算：
+
+```text
+HMAC_SHA256(canonicalText, accessSecret)
 ```
 
-## 1. 构造规范字符串（Canonical String）
+将 HMAC 原始字节编码为小写十六进制。签名原文和 `accessSecret` 都使用 UTF-8。
 
-格式：`{timestamp}|{nonce}|{accessKey}`
+签名原文示例：
 
-示例：
-```
+```text
 1716200000|K7f8G9h1abcDEF2|ac_demo_key
 ```
 
-## 2. 计算 HMAC-SHA256
+## 服务端校验规则
 
-- 使用 `accessSecret`（不是 accessKey）作为 HMAC 密钥
-- 规范字符串和密钥都使用 **UTF-8** 编码
-- 输出为**小写十六进制字符串**（长度 64 字符）
+- 服务端校验所有以 `/api/open/` 开头的路径。
+- `X-Timestamp` 必须能解析为 Unix 秒级时间戳，并且大于 0。
+- 时间戳允许 60 分钟偏差。
+- Access Key 必须存在，且合作伙伴 API 状态必须启用。
+- 配置了 IP 白名单时会校验调用方 IP；支持精确 IPv4 和 CIDR。
+- 签名比较使用常量时间比较。
+- 当前代码里的 nonce 重放存储逻辑是 stub，始终返回通过；但错误码 `100004` 已存在。
 
-> ⚠️ **签名有效期 1 小时**：服务端校验时间戳与当前时间的偏差不超过 ±60 分钟。每次请求都必须重新生成 `timestamp`、`nonce` 和 `signature`，切勿复用旧值，否则会触发 `100003`（时间戳超时）或 `100004`（Nonce 重放）错误。
-
-## 3. curl + openssl 签名（推荐）
-
-使用本地 `curl` + `openssl` 直接生成签名并发起请求：
+## curl + openssl
 
 ```bash
-# 配置ACCESS_KEY="ac_demo_key"
+ACCESS_KEY="ac_demo_key"
 ACCESS_SECRET="sk_demo_secret"
-
-# 生成时间戳和随机 nonceTIMESTAMP=$(date +%s)
+TIMESTAMP=$(date +%s)
 NONCE=$(python3 -c "import secrets,string; print(''.join(secrets.choice(string.ascii_letters+string.digits) for _ in range(16)))")
-
-# 构造规范字符串并签名
 CANONICAL="${TIMESTAMP}|${NONCE}|${ACCESS_KEY}"
-SIGNATURE=$(echo -n "$CANONICAL" | openssl dgst -sha256 -hmac "$ACCESS_SECRET" | awk '{print $NF}')
+SIGNATURE=$(printf "%s" "$CANONICAL" | openssl dgst -sha256 -hmac "$ACCESS_SECRET" | awk '{print $NF}')
 
-# 发起请求
 curl -s -X POST "{api_base_url}/api/open/v1/package/search" \
   -H "Content-Type: application/json" \
   -H "X-Access-Key: ${ACCESS_KEY}" \
   -H "X-Timestamp: ${TIMESTAMP}" \
   -H "X-Nonce: ${NONCE}" \
   -H "X-Signature: ${SIGNATURE}" \
-  -d '{"page": 1, "limit": 10}' | python3 -m json.tool
+  -d '{"page":1,"limit":10}'
 ```
 
-> 依赖：`curl`、`openssl`、`python3`（仅用于生成随机 nonce）
-> 若系统无 `python3`，可用 `openssl rand -hex 8` 替代 nonce 生成。
+如果没有 `python3`，可以用 openssl 生成 nonce：
 
-## 4. Python 完整实现（备选）
+```bash
+NONCE=$(openssl rand -hex 8)
+```
+
+## Python
 
 ```python
-import hmac
 import hashlib
-import time
+import hmac
 import secrets
 import string
-import requests
+import time
 
 def generate_openapi_headers(access_key: str, access_secret: str) -> dict:
-    """
-    生成 esim-api Open API 认证请求头
-    
-    Args:
-        access_key: 合作伙伴 Access Key
-        access_secret: 合作伙伴 Access Secret
-    
-    Returns:
-        包含 4 个认证头的字典
-    """
-    timestamp = int(time.time())
-    nonce = ''.join(secrets.choice(string.ascii_letters + string.digits) for _ in range(16))
-    
-    # 构造规范字符串
+    timestamp = str(int(time.time()))
+    alphabet = string.ascii_letters + string.digits
+    nonce = "".join(secrets.choice(alphabet) for _ in range(16))
     canonical = f"{timestamp}|{nonce}|{access_key}"
-    
-    # HMAC-SHA256 签名
     signature = hmac.new(
-        access_secret.encode('utf-8'),
-        canonical.encode('utf-8'),
-        hashlib.sha256
+        access_secret.encode("utf-8"),
+        canonical.encode("utf-8"),
+        hashlib.sha256,
     ).hexdigest()
-    
     return {
+        "Content-Type": "application/json",
         "X-Access-Key": access_key,
-        "X-Timestamp": str(timestamp),
+        "X-Timestamp": timestamp,
         "X-Nonce": nonce,
         "X-Signature": signature,
-        "Content-Type": "application/json"
     }
-
-# 使用示例
-if __name__ == "__main__":
-    ACCESS_KEY = "ac_demo_key"
-    ACCESS_SECRET = "sk_demo_secret"
-    
-    headers = generate_openapi_headers(ACCESS_KEY, ACCESS_SECRET)
-    
-    resp = requests.post(
-        "{api_base_url}/api/open/v1/package/search",
-        json={"page": 1, "limit": 10},
-        headers=headers
-    )
-    print(resp.json())
 ```
 
-> 适用于脚本化/自动化场景，本地有 `curl` 时优先使用上方 curl 示例。
-
-## 5. Java 实现参考
+## Java
 
 ```java
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
-import java.util.HexFormat;
 
-public class OpenApiSigner {
+public final class OpenApiSigner {
     public static String sign(String timestamp, String nonce, String accessKey, String accessSecret) throws Exception {
-        // 构造规范字符串
         String canonical = String.join("|", timestamp, nonce, accessKey);
-        
-        // HMAC-SHA256
         Mac mac = Mac.getInstance("HmacSHA256");
-        SecretKeySpec key = new SecretKeySpec(accessSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256");
-        mac.init(key);
-        byte[] rawHmac = mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
-        
-        // 转十六进制
-        return HexFormat.of().encodeHex(rawHmac);
+        mac.init(new SecretKeySpec(accessSecret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+        byte[] raw = mac.doFinal(canonical.getBytes(StandardCharsets.UTF_8));
+        StringBuilder hex = new StringBuilder(raw.length * 2);
+        for (byte b : raw) {
+            hex.append(String.format("%02x", b));
+        }
+        return hex.toString();
     }
 }
 ```
 
-## 6. 常见错误排查
+## 排查清单
 
-| 错误 | 原因 | 解决方法 |
-|------|------|----------|
-| `SIGNATURE_MISMATCH` | 签名不匹配 | 检查 accessSecret 是否正确；检查规范字符串格式是否为 `{ts}|{nonce}|{key}` |
-| `MISSING_SIGNATURE` | 缺少签名头 | 检查 4 个请求头是否全部携带 |
-| `NONCE_REPLAYED` | Nonce 重放 | 每次请求必须使用不同的 nonce |
-| `SIGNATURE_EXPIRED` | 时间戳超时 | 检查服务器时间；允许 ±60 分钟偏差 |
-
-## 7. 调试技巧
-
-开启 debug 日志查看服务端收到的签名原文（在配置文件中设置）：
-
-```yaml
-logging:
-  level:
-    com.nxcloud.esimapi.auth: DEBUG
-```
-
-服务端日志会打印：
-```
-Canonical text: 1716200000|K7f8G9h1...|ac_demo_key
-Expected signature: a1b2c3d4...
-Received signature: x9y8z7...
-```
+| 现象 | 检查项 |
+|---|---|
+| `100001` | 四个签名请求头是否都存在且非空。 |
+| `100002` | `X-Timestamp` 是否为秒级时间戳，而不是毫秒。 |
+| `100003` | 客户端时间是否准确，签名是否为本次请求重新生成。 |
+| `100005` | 签名原文是否严格为 `{timestamp}|{nonce}|{accessKey}`，密钥是否使用 `accessSecret` 而不是 `accessKey`。 |
+| `100006` | Access Key 是否存在，API 状态是否启用。 |
+| `100007` | 调用方 IP 是否匹配合作伙伴 API 白名单。 |
