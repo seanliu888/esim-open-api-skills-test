@@ -1,11 +1,11 @@
 ---
-name: esim-open-api
-description: esim-api Open API 接口调用技能。当用户需要调用、测试、编写文档、排查或生成 esim-api Open API 示例时使用，接口路径以 /api/open/ 开头。包含 HMAC-SHA256 认证请求头、签名生成、请求/响应字段说明、套餐/eSIM/订单/余额流程、错误码以及 curl/Python/Java 示例。触发词包括 Open API、open api、签名、signature、X-Access-Key、X-Signature、/api/open/、套餐查询、创建订单、加油包、退款、余额查询、eSIM 查询。
+name: esim-tours-open-api
+description: eSIM TOURS Open API 接口调用技能。当用户需要调用、测试、编写文档、排查或生成 eSIM TOURS Open API 示例时使用，接口路径以 /api/open/ 开头。包含 HMAC-SHA256 认证请求头、签名生成、请求/响应字段说明、套餐/eSIM/订单/余额流程、错误码以及 curl/Python/Java 示例。触发词包括 eSIM TOURS Open API、Open API、open api、签名、signature、X-Access-Key、X-Signature、/api/open/、套餐查询、创建订单、加油包、退款、余额查询、eSIM 查询。
 ---
 
-# esim-open-api Skill
+# eSIM TOURS Open API Skill
 
-用于调用或说明 esim-api Open API 接口。
+用于调用或说明 eSIM TOURS Open API 接口。
 
 ## 配置
 
