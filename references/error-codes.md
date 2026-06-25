@@ -43,6 +43,7 @@ Open API 响应通过业务字段 `code` 表示成功或失败。已处理的 Op
 | 错误码 | message | 含义 | 排查方式 |
 |---|---|---|---|
 | `200001` | `abnormal account` | 合作伙伴账号被禁用或不存在 | 联系管理员检查合作伙伴账号状态。 |
+| `200002` | `insufficient balance` | 账户余额不足，无法完成订单扣款 | 查询余额或充值后重试。 |
 | `200003` | `order amount mismatch` | 传入的 `amount` 与系统计算金额不一致 | 重新查询套餐/加油包价格，或不传 `amount`。 |
 | `200004` | `esim not found` | ICCID 不存在或当前合作伙伴不可见 | 检查 ICCID 是否正确以及归属关系。 |
 | `200005` | `resource mismatch` | 资源不属于当前合作伙伴或与请求上下文不匹配 | 检查 `orderUnitCode`、`topUpCode`、套餐或 ICCID。 |

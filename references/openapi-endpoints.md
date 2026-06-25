@@ -46,6 +46,7 @@
 3. 从响应中读取 `orderCode`、`transactionId`、`items[].units[].orderUnitCode`、`iccid` 以及交付/状态字段。
 4. 可选：调用 `POST /api/open/v1/order/search` 查询订单状态。
 5. 调用 `POST /api/open/v1/esim/topup/search`，用 `iccid` 查询可用加油包，保存 `topUpCode`。
+   - 可选传入 `packageCode`，将可用加油包范围限定到指定套餐。
 6. 调用 `POST /api/open/v1/order/topup`，用 `orderUnitCode` 和 `topUpCode` 购买加油包。
 7. 调用 `POST /api/open/v1/esim/search`，用 `iccid` 查询 eSIM 详情。
 8. 业务规则允许时，调用 `POST /api/open/v1/order/refund`，用 `orderUnitCode` 退款/取消订单单元。
@@ -177,6 +178,7 @@ Controller: `EsimOpenController`
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 |---|---|---:|---:|---|
 | `iccid` | string | 是 | - | eSIM ICCID。 |
+| `packageCode` | string | 否 | - | 套餐编码；传入时只查询该套餐下可购买的加油包。 |
 | `page` | integer | 否 | 1 | 页码。 |
 | `limit` | integer | 否 | 10 | 每页条数。 |
 
