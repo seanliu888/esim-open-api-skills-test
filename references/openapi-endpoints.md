@@ -94,6 +94,7 @@ Controller: `PackageOpenController`
 | `supportTopUp` | boolean | 是否支持加油包。 |
 | `data` | long | 流量数值。 |
 | `dataUnit` | string | 流量单位，例如 `GB`、`MB`。 |
+| `limitType` | string | 流量限制类型：`IN_PERIOD` 表示整个有效期内共享总流量，`IN_DAY` 表示每日可用流量，并在有效期内每日更新。 |
 | `duration` | integer | 有效期数值。 |
 | `durationUnit` | string | 有效期单位，例如 `DAY`、`MONTH`。 |
 | `currency` | string | 币种。 |
@@ -192,6 +193,7 @@ Controller: `EsimOpenController`
 | `dataUnit` | string | 流量单位。 |
 | `currency` | string | 币种。 |
 | `price` | decimal | 加油包价格。 |
+| `retailPrice` | decimal | 加油包建议零售价。 |
 
 ## 3. 订单接口
 
@@ -211,7 +213,7 @@ Controller: `OrderOpenController`
 | `limit` | integer | 否 | 每页条数，默认 10。 |
 | `orderCode` | string | 否 | 订单编码精确过滤。 |
 | `transactionId` | string | 否 | 客户交易 ID 精确过滤。 |
-| `productType` | string | 否 | 产品类型过滤。 |
+| `productType` | string | 否 | 产品类型过滤：`PACKAGE` 表示套餐订单，`TOP_UP` 表示加油包订单。 |
 
 响应 `data.data[]` 字段：
 
@@ -219,11 +221,11 @@ Controller: `OrderOpenController`
 |---|---|---|
 | `orderCode` | string | 订单编码。 |
 | `transactionId` | string | 客户交易 ID。 |
-| `productType` | string | 产品类型。 |
+| `productType` | string | 产品类型：`PACKAGE`、`TOP_UP`。 |
 | `currency` | string | 币种。 |
 | `quantity` | integer | 订单数量。 |
 | `amount` | decimal | 订单金额。 |
-| `status` | string | 订单状态。 |
+| `status` | string | 订单状态：`PENDING`、`PROCESSING`、`DELIVERED`、`RETURNING`、`FAILED`、`REFUNDED`、`COMPLETED`。 |
 | `createTime` | string | 创建时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
 | `items[]` | array | 订单明细。 |
 
@@ -247,10 +249,11 @@ Controller: `OrderOpenController`
 | `totalData` | decimal | 总流量。 |
 | `totalUsedData` | decimal | 已用流量。 |
 | `balanceData` | decimal | 剩余流量。 |
+| `usageDataUnit` | string | `totalData`、`totalUsedData` 和 `balanceData` 使用的流量单位，例如 `MB`。 |
 | `activeTime` | string | 激活时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
 | `expireTime` | string | 过期时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
-| `productStatus` | string | 产品状态。 |
-| `status` | string | 订单单元状态。 |
+| `productStatus` | string | 产品状态：`INACTIVE`、`ACTIVE`。 |
+| `status` | string | 订单单元状态：`PENDING`、`PROCESSING`、`DELIVERED`、`RETURNING`、`FAILED`、`REFUNDED`、`COMPLETED`。 |
 | `deliveryTime` | string | 交付时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
 | `receiveTime` | string | 接收时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
 | `refundTime` | string | 退款时间，格式 `yyyy-MM-dd HH:mm:ss`。 |
@@ -265,7 +268,7 @@ Controller: `OrderOpenController`
 
 | 字段 | 类型 | 必填 | 说明 |
 |---|---|---:|---|
-| `transactionId` | string | 否 | 客户交易 ID；不传时系统自动生成。 |
+| `transactionId` | string | 否 | 客户交易 ID；不传时系统自动生成。最长 128 个字符，只允许英文字母、数字和下划线，格式为 `^[A-Za-z0-9_]+$`。 |
 | `amount` | decimal | 否 | 订单总金额，用于校验；不需要金额校验时可不传。 |
 | `packageList` | array | 是 | 套餐订单单元列表，不能为空。 |
 
@@ -312,7 +315,7 @@ Controller: `OrderOpenController`
 |---|---|---:|---|
 | `topUpCode` | string | 是 | 来自 `/esim/topup/search` 的加油包编码。 |
 | `orderUnitCode` | string | 是 | 已有套餐订单单元编码。 |
-| `transactionId` | string | 否 | 客户交易 ID。 |
+| `transactionId` | string | 否 | 客户交易 ID；不传时系统自动生成。最长 128 个字符，只允许英文字母、数字和下划线，格式为 `^[A-Za-z0-9_]+$`。 |
 | `quantity` | integer | 是 | 数量，必须大于等于 1。 |
 | `amount` | decimal | 否 | 总金额，用于校验。 |
 

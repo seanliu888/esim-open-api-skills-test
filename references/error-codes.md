@@ -52,6 +52,7 @@ Open API 响应通过业务字段 `code` 表示成功或失败。已处理的 Op
 | `200008` | `refund not supported` | 当前订单单元不支持退款 | 联系支持或避免对该资源发起退款。 |
 | `200009` | `package order not delivered` | 套餐订单尚未交付 | 等待交付完成或重新查询订单。 |
 | `200010` | `package order not activated` | 套餐订单尚未激活 | 需要套餐激活后再执行依赖激活状态的操作。 |
+| `200012` | `transaction ID format is invalid` | 客户交易 ID 格式不合法 | 确保 `transactionId` 最长 128 个字符，并且只包含英文字母、数字和下划线。 |
 
 ## 备注
 
